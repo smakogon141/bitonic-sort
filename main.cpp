@@ -73,24 +73,30 @@ void bitonic_sort_parallel(std::vector<int>& arr) {
 		MPI_Abort(MPI_COMM_WORLD, 1);
 	}
 
-	// TODO: select the number of processes to use on small problems
-	const std::size_t chunk_size = n / mpi_size;
+	// TODO: n processes is too much, use less
+	const int mpi_size_active = std::min<unsigned long long>(mpi_size, n);
+	MPI_Comm comm;
+	MPI_Comm_split(MPI_COMM_WORLD, (rank < mpi_size_active) ? 0 : MPI_UNDEFINED,
+	               rank, &comm);
+    if (comm == MPI_COMM_NULL) return; // return in excluded processes
+
+	const std::size_t chunk_size = n / mpi_size_active;
 	std::vector<int> chunk(chunk_size);
 	MPI_Scatter(
 		rank == 0 ? arr.data() : nullptr, chunk_size, MPI_INT,
 		chunk.data(),                     chunk_size, MPI_INT,
-		0, MPI_COMM_WORLD
+		0, comm
 	);
 	bitonic_sort(chunk);
 
-	for (int stage = 2; stage <= mpi_size; stage *= 2) {
+	for (int stage = 2; stage <= mpi_size_active; stage *= 2) {
 		for (int dist = stage / 2; dist > 0; dist /= 2) {
 			const int partner = rank ^ dist;
 			std::vector<int> other(chunk_size);
 			MPI_Sendrecv(
 				chunk.data(), chunk_size, MPI_INT, partner, 0,
 				other.data(), chunk_size, MPI_INT, partner, 0,
-				MPI_COMM_WORLD, MPI_STATUS_IGNORE
+				comm, MPI_STATUS_IGNORE
 			);
 
 			const bool ascending = (rank & stage) == 0;
@@ -146,7 +152,7 @@ void bitonic_sort_parallel(std::vector<int>& arr) {
 	MPI_Gather(
 		chunk.data(),                     chunk_size, MPI_INT,
 		rank == 0 ? arr.data() : nullptr, chunk_size, MPI_INT,
-		0, MPI_COMM_WORLD
+		0, comm
 	);
 }
 
