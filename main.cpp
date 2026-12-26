@@ -1,5 +1,8 @@
 #include <iostream>
 #include <vector>
+#include <algorithm>
+#include <chrono>
+#include <random>
 #include <cassert>
 
 int log2i(int n) {
@@ -39,6 +42,12 @@ void print_test(std::vector<int> arr) {
 	std::cout << '\n';
 }
 
+void random_fill(std::vector<int>& arr, std::uint_fast32_t seed) {
+	std::mt19937 rng(seed);
+	std::uniform_int_distribution<int> dist(-1'000'000, 1'000'000);
+	for (int& x : arr) x = dist(rng);
+}
+
 int main() {
 	print_test({1, 2, 3, 4, 5, 6, 7, 8});
 	print_test({8, 7, 6, 5, 4, 3, 2, 1});
@@ -48,4 +57,16 @@ int main() {
 	print_test({1});
 	print_test({2, 1});
 	print_test({3, 2, 4, 1});
+
+	std::vector<int> arr(1024 * 1024);
+	for (int seed = 0; seed < 5; ++seed) {
+		random_fill(arr, seed);
+		const auto start = std::chrono::steady_clock::now();
+		bitonic_sort(arr);
+		const auto elapsed = std::chrono::steady_clock::now() - start;
+		const bool success = std::is_sorted(arr.begin(), arr.end());
+		std::cout << "Random fill, n=" << arr.size() << ", seed=" << seed << ": "
+		          << (success ? "passed" : "failed");
+		std::cout << " (" << elapsed << ")\n";
+	}
 }
