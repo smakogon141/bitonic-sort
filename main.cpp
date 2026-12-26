@@ -22,14 +22,27 @@ void bitonic_sort(std::vector<int>& arr) {
 	const int k = log2i(arr.size());
 	assert(arr.size() == std::size_t{1} << k);
 
-	for (std::size_t stage = 2; stage <= arr.size(); stage *= 2) {
-		for (std::size_t dist = stage / 2; dist > 0; dist /= 2) {
-			for (std::size_t low = 0; low < arr.size(); low += 2 * dist) {
-				const bool ascending = (low & stage) == 0;
-				for (std::size_t i = low; i < low + dist; ++i) {
-					if (ascending == (arr[i + dist] < arr[i]))
-						std::swap(arr[i], arr[i + dist]);
+	// does not improve the performance. TODO: fix that
+	#pragma omp parallel
+	{
+		for (std::size_t stage = 2; stage <= arr.size(); stage *= 2) {
+			for (std::size_t dist = stage / 2; dist > 0; dist /= 2) {
+				//const std::size_t mask = dist - 1;
+				#pragma omp for schedule(static)
+				for (std::size_t low = 0; low < arr.size(); low += 2 * dist) {
+					const bool ascending = (low & stage) == 0;
+					for (std::size_t i = low; i < low + dist; ++i) {
+						if (ascending == (arr[i + dist] < arr[i]))
+							std::swap(arr[i], arr[i + dist]);
+					}
 				}
+				// 25% worse performance
+				//for (std::size_t p = 0; p < arr.size() / 2; ++p) {
+				//	const std::size_t i = ((p & ~mask) << 1) | (p & mask);
+				//	const bool ascending = (i & stage) == 0;
+				//	if (ascending == (arr[i + dist] < arr[i]))
+				//		std::swap(arr[i], arr[i + dist]);
+				//}
 			}
 		}
 	}
@@ -82,6 +95,33 @@ void bitonic_sort_parallel(std::vector<int>& arr) {
 
 			const bool ascending = (rank & stage) == 0;
 			const bool take_low = (ascending == (rank < partner));
+
+			//if (take_low) {
+			//	std::size_t i = 0;
+			//	while (i < chunk_size && chunk[i] <= other[chunk_size - i - 1])
+			//		++i;
+			//	for (; i < chunk_size; ++i)
+			//		chunk[i] = other[chunk_size - i - 1];
+			//} else {
+			//	std::size_t i = 0;
+			//	while (i < chunk_size && other[i] <= chunk[chunk_size - i - 1])
+			//		++i;
+			//	for (; i < chunk_size; ++i)
+			//		chunk[chunk_size - i - 1] = other[i];
+			//}
+			//// does not improve the performance. TODO: fix that
+			//#pragma omp parallel
+			//{
+			//	for (std::size_t dist = chunk_size / 2; dist > 0; dist /= 2) {
+			//		#pragma omp for schedule(static)
+			//		for (std::size_t low = 0; low < chunk_size; low += 2 * dist) {
+			//			for (std::size_t i = low; i < low + dist; ++i) {
+			//				if (chunk[i + dist] < chunk[i])
+			//					std::swap(chunk[i], chunk[i + dist]);
+			//			}
+			//		}
+			//	}
+			//}
 
 			std::vector<int> merged(chunk_size);
 			if (take_low) {
