@@ -195,7 +195,7 @@ int main() {
 			const auto elapsed = MPI_Wtime() - start;
 			const bool success = std::is_sorted(arr.begin(), arr.end());
 			std::cout << "Random fill, n=" << arr.size() << ", seed=" << seed << ": "
-					  << (success ? "passed" : "failed");
+			          << (success ? "passed" : "failed");
 			std::cout << " (" << elapsed << ")\n";
 		}
 	}
@@ -214,7 +214,7 @@ int main() {
 		if (rank == 0) {
 			const bool success = std::is_sorted(arr.begin(), arr.end());
 			std::cout << "Random fill, n=" << arr.size() << ", seed=" << seed << ": "
-					  << (success ? "passed" : "failed");
+			          << (success ? "passed" : "failed");
 			std::cout << " (" << max_time << ")\n";
 		}
 	}
